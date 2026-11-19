@@ -867,6 +867,19 @@ passo enviado inclui `id`, `stepOrder`, `action` e `expectedResult`. O ID do
 TestCase vem da URL; os IDs dos passos identificam os passos existentes que
 serão atualizados.
 
+O request valida `name` como obrigatório, com 3–100 caracteres; `objective`
+e `preconditions` são opcionais e, quando informados, também devem ter
+3–100 caracteres. A lista `steps` é obrigatória e validada em cascata. Cada
+passo exige ID, ordem positiva, `action` e `expectedResult` não vazios, ambos
+com 10–500 caracteres. O controller converte o request para
+`UpdateTestCaseAndChildrenInput` antes de chamar o caso de uso.
+
+Foram adicionados os modelos JPA `TestCaseEntity` e `TestStepEntity`, seus
+repositórios Spring Data e `JpaTestCaseRepository`, que implementa
+`TestCaseRepository` e converte entre entidades e objetos de domínio. O
+construtor de consulta de `TestCase` também atribui o nome recebido, para que
+o domínio preserve o valor atual ao carregar uma entidade.
+
 O `UpdateTestCaseAndChildrenUseCase` trata o envio como uma única operação
 transacional: busca o TestCase e seus passos atuais, exige que a lista recebida
 contenha exatamente todos os passos existentes, sem IDs repetidos nem passos
@@ -875,9 +888,25 @@ contínuo a partir de 1. A operação edita dados do TestCase e dos passos e
 permite reordená-los; não cria nem remove passos. Se uma validação ou
 persistência falhar, a transação não deve confirmar atualizações parciais.
 
+O caso de uso indexa os passos atuais pelo UUID para comparar o conjunto de IDs
+e obter os valores anteriores independentemente da ordem enviada. Campos cujo
+valor não mudou são ignorados. Para cada campo alterado, ele usa
+`UpdateTestObjCommand` com o ID, tipo (`TestCase.class` ou `TestStep.class`),
+campo e valor novo. O `JpaTestCaseRepository` busca a entidade correspondente,
+permite apenas campos compatíveis com o tipo, valida os limites e salva a
+entidade completa. Os campos de TestCase aceitam 3–100 caracteres; `action` e
+`expectedResult` de TestStep aceitam 10–500; `stepOrder` deve ser inteiro
+positivo.
+
 Os campos sem alteração não são persistidos novamente. Para cada campo
 alterado, o caso de uso publica `TestObjectUpdatedEvent` com tipo de objeto,
 ID, campo, valor anterior, valor novo e duração. O handler processa o evento
 após o commit e invalida o cache `testCases`. Foram adicionados testes para a
 edição conjunta, reordenação, lista incompleta, ordem duplicada e caso
-inexistente; os testes direcionados do use case e do repositório passaram.
+inexistente, além dos limites de validação do repositório. Os testes
+direcionados do use case e do repositório passaram.
+
+O `TestCaseEventHandler` também registra eventos de criação, visualização,
+exclusão e listagem; os respectivos tipos foram adicionados. Esses eventos
+representam contratos para os fluxos correspondentes, que ainda precisam de
+casos de uso produtores quando essas operações forem implementadas.
