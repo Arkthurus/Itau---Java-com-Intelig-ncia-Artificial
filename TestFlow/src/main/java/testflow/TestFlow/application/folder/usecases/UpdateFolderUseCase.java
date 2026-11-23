@@ -5,9 +5,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import testflow.TestFlow.application.folder.input.UpdateFolderInput;
 import testflow.TestFlow.application.folder.output.FolderOutput;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.Folder;
 import testflow.TestFlow.domain.folder.FolderId;
-import testflow.TestFlow.domain.folder.FolderNotFoundException;
 import testflow.TestFlow.domain.folder.FolderRepository;
 import testflow.TestFlow.domain.project.ProjectId;
 import testflow.TestFlow.infrastructure.event.folder.FolderUpdatedEvent;
@@ -27,9 +27,9 @@ public class UpdateFolderUseCase {
         long start = System.nanoTime();
 
         Folder folder = folderRepository.findById(id)
-                .orElseThrow(() -> new FolderNotFoundException(id));
+                .orElseThrow(() -> new EntityNotFoundException("Pasta", id));
         if (!folder.getProjectId().equals(projectId)) {
-            throw new FolderNotFoundException(id);
+            throw new EntityNotFoundException("Projeto", id);
         }
 
         String oldName = folder.getName();
@@ -39,7 +39,7 @@ public class UpdateFolderUseCase {
                                   : null;
 
         if (!folderRepository.updateName(id, input.name())) {
-            throw new FolderNotFoundException(id);
+            throw new EntityNotFoundException("Pasta", id);
         }
 
         long duration = (System.nanoTime() - start) / 1_000_000;

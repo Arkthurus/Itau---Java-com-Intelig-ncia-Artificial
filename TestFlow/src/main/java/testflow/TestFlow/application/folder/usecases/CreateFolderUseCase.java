@@ -5,12 +5,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import testflow.TestFlow.application.folder.input.CreateFolderInput;
 import testflow.TestFlow.application.folder.output.FolderOutput;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.Folder;
 import testflow.TestFlow.domain.folder.FolderProjectMismatchException;
 import testflow.TestFlow.domain.folder.FolderRepository;
-import testflow.TestFlow.domain.folder.ParentFolderNotFoundException;
 import testflow.TestFlow.domain.project.Project;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
 import testflow.TestFlow.domain.project.ProjectRepository;
 import testflow.TestFlow.infrastructure.event.folder.FolderCreatedEvent;
 
@@ -30,10 +29,13 @@ public class CreateFolderUseCase {
     public FolderOutput execute(CreateFolderInput input) {
         long start = System.nanoTime();
         Project project = projectRepository.findById(input.projectId())
-                    .orElseThrow(() -> new ProjectNotFoundException(input.projectId()));
+                    .orElseThrow(() -> new EntityNotFoundException("Projeto", input.projectId()));
         if (input.parentFolderId() != null) {
             var parentFolder = folderRepository.findById(input.parentFolderId())
-                    .orElseThrow(() -> new ParentFolderNotFoundException(input.parentFolderId()));
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Pasta pai",
+                            input.parentFolderId()
+                    ));
             if (!input.projectId().equals(parentFolder.getProjectId())) {
                 throw new FolderProjectMismatchException(
                         parentFolder.getName(),

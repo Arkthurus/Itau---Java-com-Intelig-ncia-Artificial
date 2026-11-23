@@ -3,8 +3,8 @@ package testflow.TestFlow.application.folder.usecases;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.FolderId;
-import testflow.TestFlow.domain.folder.FolderNotFoundException;
 import testflow.TestFlow.domain.folder.FolderRepository;
 import testflow.TestFlow.domain.project.ProjectId;
 import testflow.TestFlow.infrastructure.event.folder.FolderDeletedEvent;
@@ -23,9 +23,9 @@ public class DeleteFolderUseCase {
     public void execute(ProjectId projectId, FolderId id){
         long start = System.nanoTime();
         var folder = folderRepository.findById(id)
-                .orElseThrow(() -> new FolderNotFoundException(id));
+                .orElseThrow(() -> new EntityNotFoundException("Pasta", id));
         if (!folder.getProjectId().equals(projectId)) {
-            throw new FolderNotFoundException(id);
+            throw new EntityNotFoundException("Pasta do projeto", id);
         }
 
         folderRepository.delete(id);

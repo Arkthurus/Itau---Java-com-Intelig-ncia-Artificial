@@ -4,8 +4,8 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import testflow.TestFlow.application.project.output.ProjectOutput;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.project.ProjectId;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
 import testflow.TestFlow.domain.project.ProjectRepository;
 import testflow.TestFlow.infrastructure.event.project.ProjectViewedEvent;
 
@@ -24,7 +24,7 @@ public class GetProjectByIdUseCase {
         long start = System.nanoTime();
         ProjectOutput output = projectRepository.findById(id)
                 .map(ProjectOutput::from)
-                .orElseThrow(() -> new ProjectNotFoundException(id));
+                .orElseThrow(() -> new EntityNotFoundException("Projeto", id));
 
         long durationMs = (System.nanoTime() - start) / 1_000_000;
 

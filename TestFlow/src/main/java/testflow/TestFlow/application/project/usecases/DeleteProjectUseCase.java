@@ -4,8 +4,8 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.project.ProjectId;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
 import testflow.TestFlow.domain.project.ProjectRepository;
 import testflow.TestFlow.infrastructure.event.project.ProjectDeletedEvent;
 
@@ -24,7 +24,7 @@ public class DeleteProjectUseCase {
     public void execute(ProjectId id){
         long start = System.nanoTime();
         if (projectRepository.findById(id).isEmpty()) {
-            throw new ProjectNotFoundException(id);
+            throw new EntityNotFoundException("Projeto", id);
         }
 
         projectRepository.delete(id);

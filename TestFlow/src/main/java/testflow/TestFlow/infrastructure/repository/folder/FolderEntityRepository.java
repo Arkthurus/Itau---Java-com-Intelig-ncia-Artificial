@@ -31,6 +31,7 @@ public interface FolderEntityRepository extends PagingAndSortingRepository<Folde
     @Query("update FolderEntity f set f.name = :name where f.id = :id")
     int updateNameById(@Param("id") UUID id, @Param("name") String name);
 
+    //Mover pasta
     @Modifying
     @Transactional
     //Atualiza a pasta pai; um ID nulo deixa a pasta como raiz

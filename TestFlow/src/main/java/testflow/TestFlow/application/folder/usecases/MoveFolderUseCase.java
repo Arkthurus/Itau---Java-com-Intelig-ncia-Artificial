@@ -5,13 +5,12 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import testflow.TestFlow.application.folder.output.FolderOutput;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.Folder;
 import testflow.TestFlow.domain.folder.FolderId;
 import testflow.TestFlow.domain.folder.FolderMoveWouldCreateCycleException;
-import testflow.TestFlow.domain.folder.FolderNotFoundException;
 import testflow.TestFlow.domain.folder.FolderProjectMismatchException;
 import testflow.TestFlow.domain.folder.FolderRepository;
-import testflow.TestFlow.domain.folder.ParentFolderNotFoundException;
 import testflow.TestFlow.domain.project.ProjectId;
 import testflow.TestFlow.infrastructure.event.folder.FolderMovedEvent;
 
@@ -32,15 +31,18 @@ public class MoveFolderUseCase {
     public FolderOutput execute(ProjectId projectId, FolderId folderId, @Nullable FolderId newParentFolderId) {
         long start = System.nanoTime();
         Folder folder = folderRepository.findById(folderId)
-                .orElseThrow(() -> new FolderNotFoundException(folderId));
+                .orElseThrow(() -> new EntityNotFoundException("Pasta", folderId));
         if (!folder.getProjectId().equals(projectId)) {
-            throw new FolderNotFoundException(folderId);
+            throw new EntityNotFoundException("Projeto", folderId);
         }
 
         //Verifica existencia da pasta alvo
         if (newParentFolderId != null) {
             Folder newParentFolder = folderRepository.findById(newParentFolderId)
-                    .orElseThrow(() -> new ParentFolderNotFoundException(newParentFolderId));
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Pasta pai",
+                            newParentFolderId
+                    ));
 
             //Verifica se a pasta alvo e a pasta que esta sendo movida são do mesmo Projeto
             if (!folder.getProjectId().equals(newParentFolder.getProjectId())) {
@@ -57,7 +59,7 @@ public class MoveFolderUseCase {
 
         FolderId oldParentFolderId = folder.getParentFolderId();
         if (!folderRepository.updateParentFolder(folderId, newParentFolderId)) {
-            throw new FolderNotFoundException(folderId);
+            throw new EntityNotFoundException("Pasta", folderId);
         }
 
         long durationMs = (System.nanoTime() - start) / 1_000_000;
@@ -102,7 +104,10 @@ public class MoveFolderUseCase {
             FolderId currentAncestorId = ancestorId;
             //Busca ela e monta o OBJ
             Folder ancestor = folderRepository.findById(currentAncestorId)
-                    .orElseThrow(() -> new ParentFolderNotFoundException(currentAncestorId));
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Pasta pai",
+                            currentAncestorId
+                    ));
             //Define o ancestorId como o parentFolderId do currentAncestorId, assim tornando esse o proximo a ser verificado
             ancestorId = ancestor.getParentFolderId();
         }

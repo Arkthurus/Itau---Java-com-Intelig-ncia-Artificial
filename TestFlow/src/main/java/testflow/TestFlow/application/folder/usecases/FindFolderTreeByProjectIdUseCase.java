@@ -3,11 +3,11 @@ package testflow.TestFlow.application.folder.usecases;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import testflow.TestFlow.application.folder.output.FolderTreeOutput;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.Folder;
 import testflow.TestFlow.domain.folder.FolderId;
 import testflow.TestFlow.domain.folder.FolderRepository;
 import testflow.TestFlow.domain.project.ProjectId;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
 import testflow.TestFlow.domain.project.ProjectRepository;
 import testflow.TestFlow.infrastructure.event.folder.FolderTreeListedEvent;
 
@@ -33,7 +33,7 @@ public class FindFolderTreeByProjectIdUseCase {
 
     public List<FolderTreeOutput> execute(ProjectId projectId) {
         projectRepository.findById(projectId)
-                .orElseThrow(() -> new ProjectNotFoundException(projectId));
+                .orElseThrow(() -> new EntityNotFoundException("Projeto", projectId));
 
         //Inicia a medicao antes das consultas para incluir a busca e a montagem da árvore.
         long start = System.nanoTime();

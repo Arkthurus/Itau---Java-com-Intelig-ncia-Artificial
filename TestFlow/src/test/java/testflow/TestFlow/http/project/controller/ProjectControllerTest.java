@@ -13,8 +13,8 @@ import testflow.TestFlow.application.project.usecases.DeleteProjectUseCase;
 import testflow.TestFlow.application.project.usecases.GetAllProjectsUseCase;
 import testflow.TestFlow.application.project.usecases.GetProjectByIdUseCase;
 import testflow.TestFlow.application.project.usecases.UpdateProjectUseCase;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.project.ProjectId;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
 import testflow.TestFlow.http.GlobalExceptionHandler;
 
 import java.util.List;
@@ -158,7 +158,7 @@ class ProjectControllerTest {
     void returnsNotFoundWhenProjectDoesNotExist() throws Exception {
         UUID id = UUID.randomUUID();
         when(getProjectByIdUseCase.execute(new ProjectId(id)))
-                .thenThrow(new ProjectNotFoundException(new ProjectId(id)));
+                .thenThrow(new EntityNotFoundException("Projeto", new ProjectId(id)));
 
         mockMvc.perform(get("/projects/{id}", id))
                 .andExpect(status().isNotFound())

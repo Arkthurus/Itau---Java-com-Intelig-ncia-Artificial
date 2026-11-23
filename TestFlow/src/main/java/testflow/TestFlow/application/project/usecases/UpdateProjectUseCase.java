@@ -6,9 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import testflow.TestFlow.application.project.input.UpdateProjectInput;
 import testflow.TestFlow.application.project.output.ProjectOutput;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.project.Project;
 import testflow.TestFlow.domain.project.ProjectId;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
 import testflow.TestFlow.domain.project.ProjectRepository;
 import testflow.TestFlow.infrastructure.event.project.ProjectUpdatedEvent;
 
@@ -28,12 +28,12 @@ public class UpdateProjectUseCase {
         long start = System.nanoTime();
 
         Project project = projectRepository.findById(id)
-                .orElseThrow(() -> new ProjectNotFoundException(id));
+                .orElseThrow(() -> new EntityNotFoundException("Projeto", id));
 
         String oldName = project.getName();
 
         if (!projectRepository.updateName(id, input.name())) {
-            throw new ProjectNotFoundException(id);
+            throw new EntityNotFoundException("Projeto", id);
         }
 
         long duration = (System.nanoTime() - start) / 1_000_000;

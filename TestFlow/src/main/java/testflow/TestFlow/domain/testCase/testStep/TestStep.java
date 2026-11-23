@@ -2,6 +2,7 @@ package testflow.TestFlow.domain.testCase.testStep;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.util.Assert;
@@ -16,8 +17,10 @@ public  class TestStep {
     private TestCaseId testCaseId;
     private int stepOrder;
     @NotBlank
+    @Size(min = 10, max = 500)
     private String action;
     @NotBlank
+    @Size(min = 10, max = 500)
     private String expectedResult;
 
     //Construtor de criação

@@ -6,18 +6,20 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.*;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
+import testflow.TestFlow.domain.project.ProjectAlreadyExistException;
+import testflow.TestFlow.domain.testCase.InvalidTestObjectUpdateException;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    @ExceptionHandler(ProjectNotFoundException.class)
+    @ExceptionHandler(EntityNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleProjectNotFoundException(ProjectNotFoundException ex) {
-        return ex.getMessage();
+    public String handleEntityNotFoundException(EntityNotFoundException exception) {
+        return exception.getMessage();
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -37,12 +39,6 @@ public class GlobalExceptionHandler {
     }
 
     //Folder Exceptions
-    @ExceptionHandler({FolderNotFoundException.class, ParentFolderNotFoundException.class})
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleFolderNotFoundException(RuntimeException ex) {
-        return ex.getMessage();
-    }
-
     @ExceptionHandler({
             FolderProjectMismatchException.class,
             FolderMoveWouldCreateCycleException.class
@@ -57,5 +53,17 @@ public class GlobalExceptionHandler {
     public String handleFolderAlreadyExists(FolderAlreadyExistsExcepiton ex) {
         return ex.getMessage();
     }
+
     //========================================================================================
+
+    //Project Exceptions
+    @ExceptionHandler(ProjectAlreadyExistException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public String handleProjectAlreadyExists(ProjectAlreadyExistException ex){ return ex.getMessage();}
+
+    @ExceptionHandler(InvalidTestObjectUpdateException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public String handleInvalidTestObjectUpdate(InvalidTestObjectUpdateException ex) {
+        return ex.getMessage();
+    }
 }

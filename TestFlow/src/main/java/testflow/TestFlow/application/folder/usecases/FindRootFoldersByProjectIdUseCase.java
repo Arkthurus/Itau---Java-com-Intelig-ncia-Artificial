@@ -3,9 +3,9 @@ package testflow.TestFlow.application.folder.usecases;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import testflow.TestFlow.application.folder.output.FolderOutput;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.FolderRepository;
 import testflow.TestFlow.domain.project.ProjectId;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
 import testflow.TestFlow.domain.project.ProjectRepository;
 
 import java.util.List;
@@ -26,7 +26,7 @@ public class FindRootFoldersByProjectIdUseCase {
     @Cacheable(value = "folders", key = "'roots:' + #projectId.id().toString()")
     public List<FolderOutput> execute(ProjectId projectId) {
         projectRepository.findById(projectId)
-                .orElseThrow(() -> new ProjectNotFoundException(projectId));
+                .orElseThrow(() -> new EntityNotFoundException("Projeto", projectId));
 
         //Busca as pastas raiz do Projeto informado
         return folderRepository.findRootFoldersByProjectId(projectId)

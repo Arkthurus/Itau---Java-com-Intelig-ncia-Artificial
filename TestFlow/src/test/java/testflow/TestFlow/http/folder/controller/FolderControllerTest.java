@@ -18,9 +18,9 @@ import testflow.TestFlow.application.folder.usecases.FindSubFoldersUseCase;
 import testflow.TestFlow.application.folder.usecases.GetFolderByIdUseCase;
 import testflow.TestFlow.application.folder.usecases.MoveFolderUseCase;
 import testflow.TestFlow.application.folder.usecases.UpdateFolderUseCase;
+import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.FolderId;
 import testflow.TestFlow.domain.project.ProjectId;
-import testflow.TestFlow.domain.project.ProjectNotFoundException;
 import testflow.TestFlow.http.GlobalExceptionHandler;
 
 import java.util.List;
@@ -269,7 +269,10 @@ class FolderControllerTest {
     void returnsNotFoundWhenProjectDoesNotExist() throws Exception {
         UUID projectId = UUID.randomUUID();
         when(findRootFoldersByProjectIdUseCase.execute(new ProjectId(projectId)))
-                .thenThrow(new ProjectNotFoundException(new ProjectId(projectId)));
+                .thenThrow(new EntityNotFoundException(
+                        "Projeto",
+                        new ProjectId(projectId)
+                ));
 
         mockMvc.perform(get("/projects/{projectId}/folders", projectId))
                 .andExpect(status().isNotFound())
