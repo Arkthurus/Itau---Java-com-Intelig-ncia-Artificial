@@ -10,6 +10,9 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import testflow.TestFlow.infrastructure.event.testCase.testStep.TestStepCreatedEvent;
+import testflow.TestFlow.infrastructure.event.testCase.testStep.TestStepDeletedEvent;
+import testflow.TestFlow.infrastructure.event.testCase.testStep.TestStepsListedEvent;
 
 @Component
 @RepositoryEventHandler
@@ -62,5 +65,37 @@ public class TestCaseEventHandler {
     @EventListener
     public void handleTestCasesListed(TestCasesListedEvent event) {
         LOG.info("Listados {} casos de teste em {}ms", event.count(), event.durationMs());
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleTestStepCreated(TestStepCreatedEvent event) {
+        LOG.info(
+                "Passo {} do caso de teste {} criado em {}ms",
+                event.testStepId(),
+                event.testCaseId(),
+                event.durationMs()
+        );
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleTestStepDeleted(TestStepDeletedEvent event) {
+        LOG.info(
+                "Passo {} do caso de teste {} excluído em {}ms",
+                event.testStepId(),
+                event.testCaseId(),
+                event.durationMs()
+        );
+    }
+
+    @EventListener
+    public void handleTestStepsListed(TestStepsListedEvent event) {
+        LOG.info(
+                "Listados {} passos do caso de teste {} em {}ms",
+                event.count(),
+                event.testCaseId(),
+                event.durationMs()
+        );
     }
 }

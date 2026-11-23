@@ -3,7 +3,7 @@ package testflow.TestFlow.domain.testCase;
 public enum TestObjectField {
     NAME,
     OBJECTIVE,
-    PRECONDITIONS,
+    PRE_CONDITIONS,
     ACTION,
     EXPECTED_RESULT,
     STEP_ORDER

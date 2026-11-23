@@ -1,5 +1,6 @@
 package testflow.TestFlow.application.testCase.input;
 
+import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,7 +23,7 @@ public record UpdateTestCaseAndChildrenInput(
         List<TestStepInput> steps
 ) {
     public record TestStepInput(
-            @NotNull
+            @Nullable
             UUID id,
             @NotNull
             @Positive

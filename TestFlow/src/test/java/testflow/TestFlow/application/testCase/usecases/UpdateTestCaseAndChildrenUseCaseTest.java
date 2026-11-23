@@ -16,6 +16,8 @@ import testflow.TestFlow.domain.project.ProjectId;
 import testflow.TestFlow.domain.testCase.testStep.TestStep;
 import testflow.TestFlow.domain.testCase.testStep.TestStepId;
 import testflow.TestFlow.infrastructure.event.testCase.TestObjectUpdatedEvent;
+import testflow.TestFlow.infrastructure.event.testCase.testStep.TestStepCreatedEvent;
+import testflow.TestFlow.infrastructure.event.testCase.testStep.TestStepDeletedEvent;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -96,7 +99,42 @@ class UpdateTestCaseAndChildrenUseCaseTest {
     }
 
     @Test
-    void rejectsIncompleteStepListBeforeUpdatingAnything() {
+    void allowsEmptyStepListAndDeletesAllExistingSteps() {
+        UUID caseId = UUID.randomUUID();
+        UUID existingStepId = UUID.randomUUID();
+        TestCase testCase = new TestCase(
+                new TestCaseId(caseId),
+                "Caso original",
+                new ProjectId(),
+                new FolderId(),
+                null,
+                null,
+                List.of()
+        );
+        TestStep existingStep = step(
+                existingStepId, caseId, 1, "Ação original número um", "Resultado original um"
+        );
+        when(testCaseRepository.findTestCaseById(new TestCaseId(caseId))).thenReturn(Optional.of(testCase));
+        when(testCaseRepository.findAllTestStepsByTestCaseId(new TestCaseId(caseId)))
+                .thenReturn(List.of(existingStep));
+        when(testCaseRepository.update(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+
+        useCase.execute(
+                caseId,
+                new UpdateTestCaseAndChildrenInput("Caso atualizado", null, null, List.of())
+        );
+
+        verify(testCaseRepository).deleteTestStep(new TestStepId(existingStepId));
+        verify(testCaseRepository, never()).saveTestStep(org.mockito.ArgumentMatchers.any());
+        verify(eventPublisher).publishEvent(argThat((Object event) ->
+                event instanceof TestStepDeletedEvent deletedEvent
+                        && deletedEvent.testStepId().equals(new TestStepId(existingStepId))
+                        && deletedEvent.testCaseId().equals(new TestCaseId(caseId))
+        ));
+    }
+
+    @Test
+    void createsMultipleStepsWithoutIds() {
         UUID caseId = UUID.randomUUID();
         TestCase testCase = new TestCase(
                 new TestCaseId(caseId),
@@ -107,17 +145,92 @@ class UpdateTestCaseAndChildrenUseCaseTest {
                 null,
                 List.of()
         );
-        TestStep existingStep = step(UUID.randomUUID(), caseId, 1, "Ação original número um", "Resultado original um");
         when(testCaseRepository.findTestCaseById(new TestCaseId(caseId))).thenReturn(Optional.of(testCase));
         when(testCaseRepository.findAllTestStepsByTestCaseId(new TestCaseId(caseId)))
-                .thenReturn(List.of(existingStep));
+                .thenReturn(List.of());
 
-        assertThrows(InvalidTestObjectUpdateException.class, () -> useCase.execute(
+        useCase.execute(
                 caseId,
-                new UpdateTestCaseAndChildrenInput("Caso atualizado", null, null, List.of())
-        ));
+                new UpdateTestCaseAndChildrenInput(
+                        "Caso original",
+                        null,
+                        null,
+                        List.of(
+                                new UpdateTestCaseAndChildrenInput.TestStepInput(
+                                        null, 1, "Nova ação número um", "Novo resultado número um"
+                                ),
+                                new UpdateTestCaseAndChildrenInput.TestStepInput(
+                                        null, 2, "Nova ação número dois", "Novo resultado número dois"
+                                )
+                        )
+                )
+        );
 
-        verify(testCaseRepository, never()).update(org.mockito.ArgumentMatchers.any());
+        verify(testCaseRepository).saveTestStep(org.mockito.ArgumentMatchers.argThat(savedStep ->
+                savedStep.getTestCaseId().equals(new TestCaseId(caseId))
+                        && savedStep.getStepOrder() == 1
+                        && savedStep.getAction().equals("Nova ação número um")
+        ));
+        verify(testCaseRepository).saveTestStep(org.mockito.ArgumentMatchers.argThat(savedStep ->
+                savedStep.getTestCaseId().equals(new TestCaseId(caseId))
+                        && savedStep.getStepOrder() == 2
+                        && savedStep.getAction().equals("Nova ação número dois")
+        ));
+        verify(eventPublisher, times(2)).publishEvent(
+                argThat((Object event) -> event instanceof TestStepCreatedEvent)
+        );
+        verify(testCaseRepository, never()).deleteTestStep(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void deletesExistingStepsOmittedFromFinalList() {
+        UUID caseId = UUID.randomUUID();
+        UUID omittedStepId = UUID.randomUUID();
+        UUID retainedStepId = UUID.randomUUID();
+        TestCase testCase = new TestCase(
+                new TestCaseId(caseId),
+                "Caso original",
+                new ProjectId(),
+                new FolderId(),
+                null,
+                null,
+                List.of()
+        );
+        TestStep omittedStep = step(
+                omittedStepId, caseId, 1, "Ação original número um", "Resultado original um"
+        );
+        TestStep retainedStep = step(
+                retainedStepId, caseId, 2, "Ação original número dois", "Resultado original dois"
+        );
+        when(testCaseRepository.findTestCaseById(new TestCaseId(caseId))).thenReturn(Optional.of(testCase));
+        when(testCaseRepository.findAllTestStepsByTestCaseId(new TestCaseId(caseId)))
+                .thenReturn(List.of(omittedStep, retainedStep));
+        when(testCaseRepository.update(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+
+        useCase.execute(
+                caseId,
+                new UpdateTestCaseAndChildrenInput(
+                        "Caso original",
+                        null,
+                        null,
+                        List.of(new UpdateTestCaseAndChildrenInput.TestStepInput(
+                                retainedStepId,
+                                1,
+                                retainedStep.getAction(),
+                                retainedStep.getExpectedResult()
+                        ))
+                )
+        );
+
+        verify(testCaseRepository).deleteTestStep(new TestStepId(omittedStepId));
+        verify(testCaseRepository, never()).deleteTestStep(new TestStepId(retainedStepId));
+        verify(testCaseRepository).update(new UpdateTestObjCommand(
+                retainedStepId, TestStep.class, TestObjectField.STEP_ORDER, "1"
+        ));
+        verify(eventPublisher).publishEvent(argThat((Object event) ->
+                event instanceof TestStepDeletedEvent deletedEvent
+                        && deletedEvent.testStepId().equals(new TestStepId(omittedStepId))
+        ));
     }
 
     @Test
@@ -158,6 +271,8 @@ class UpdateTestCaseAndChildrenUseCaseTest {
         ));
 
         verify(testCaseRepository, never()).update(org.mockito.ArgumentMatchers.any());
+        verify(testCaseRepository, never()).saveTestStep(org.mockito.ArgumentMatchers.any());
+        verify(testCaseRepository, never()).deleteTestStep(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

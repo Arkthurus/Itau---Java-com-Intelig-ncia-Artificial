@@ -108,7 +108,7 @@ public class JpaTestCaseRepository implements TestCaseRepository {
         switch (command.field()) {
             case NAME -> entity.setName(value);
             case OBJECTIVE -> entity.setObjective(value);
-            case PRECONDITIONS -> entity.setPreconditions(value);
+            case PRE_CONDITIONS -> entity.setPreconditions(value);
             default -> throw unsupportedField(command);
         }
         testCaseEntityRepository.save(entity);
@@ -133,7 +133,7 @@ public class JpaTestCaseRepository implements TestCaseRepository {
                     "O campo deve ser informado."
             );
         }
-        if (field == TestObjectField.OBJECTIVE || field == TestObjectField.PRECONDITIONS) {
+        if (field == TestObjectField.OBJECTIVE || field == TestObjectField.PRE_CONDITIONS) {
             if (value == null) {
                 return null;
             }
@@ -155,12 +155,12 @@ public class JpaTestCaseRepository implements TestCaseRepository {
             return value;
         }
         int minLength = switch (field) {
-            case NAME, OBJECTIVE, PRECONDITIONS -> 3;
+            case NAME, OBJECTIVE, PRE_CONDITIONS -> 3;
             case ACTION, EXPECTED_RESULT -> 10;
             case STEP_ORDER -> throw new IllegalStateException("STEP_ORDER já foi validado.");
         };
         int maxLength = switch (field) {
-            case NAME, OBJECTIVE, PRECONDITIONS -> 100;
+            case NAME, OBJECTIVE, PRE_CONDITIONS -> 100;
             case ACTION, EXPECTED_RESULT -> 500;
             case STEP_ORDER -> throw new IllegalStateException("STEP_ORDER já foi validado.");
         };

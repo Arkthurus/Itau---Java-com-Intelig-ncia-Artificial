@@ -1,5 +1,6 @@
 package testflow.TestFlow.http.testcase.request;
 
+import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,13 +12,18 @@ import java.util.List;
 import java.util.UUID;
 
 public record UpdateTestCaseAndChildrenRequest(
+        @NotNull
         @NotBlank
         @Size(min = 3, max = 100)
         String name,
 
+        @Nullable
+        @NotBlank
         @Size(min = 3, max = 100)
         String objective,
 
+        @Nullable
+        @NotBlank
         @Size(min = 3, max = 100)
         String preconditions,
 
@@ -26,16 +32,18 @@ public record UpdateTestCaseAndChildrenRequest(
         List<TestStepUpdateRequest> steps
 ) {
     public record TestStepUpdateRequest(
-            @NotNull UUID id,
+            @Nullable UUID id,
 
             @NotNull
             @Positive
             Integer stepOrder,
 
+            @NotNull
             @NotBlank
             @Size(min = 10, max = 500)
             String action,
 
+            @NotNull
             @NotBlank
             @Size(min = 10, max = 500)
             String expectedResult

@@ -758,6 +758,10 @@ que ainda tratem snapshots ou status de execução como decisões pendentes.
 - Na manutenção de `TestCase`, o usuário pode editar nome, objetivo,
   pré-condições e a coleção de passos. Depois de criar o caso, a interface
   oferece as opções de iniciar uma execução ou editar o caso.
+- Um `TestCase` pode existir sem nenhum `TestStep`; não há quantidade mínima
+  de passos para criar ou manter o caso. A criação de `TestCaseExecution`, porém,
+  só é permitida quando o caso possui pelo menos um passo, regra que deve ser
+  validada no fluxo de criação da execução antes de gerar o snapshot.
 - Ao iniciar uma execução, cria-se e persiste-se `TestCaseExecution` com
   status de execução `IN_PROGRESS`, copiando o título e os textos do caso,
   além dos passos e sua ordem. Esses dados copiados são somente para leitura
@@ -910,3 +914,47 @@ O `TestCaseEventHandler` também registra eventos de criação, visualização,
 exclusão e listagem; os respectivos tipos foram adicionados. Esses eventos
 representam contratos para os fluxos correspondentes, que ainda precisam de
 casos de uso produtores quando essas operações forem implementadas.
+
+## 27. Edição atômica de TestCase e TestSteps (23/11/2026)
+
+### Implementado hoje
+
+- O `PATCH /testCases/{id}` continua sendo a entrada única para editar o
+  TestCase e definir sua lista final de passos. O ID de `TestStep` no request
+  agora é opcional: sem ID, o passo é novo.
+- `UpdateTestCaseAndChildrenUseCase` separa os passos recebidos em existentes,
+  novos e removidos. IDs existentes precisam ser únicos e pertencer ao
+  TestCase editado. Passos atuais omitidos do request são tratados como
+  removidos; `steps: []` remove todos os passos, permitindo que o TestCase
+  permaneça sem passos.
+- A ordem da lista final deve ser positiva, sem duplicatas e contínua de `1`
+  até N. A edição atualiza campos e ordens de passos existentes, salva novos
+  passos e exclui os omitidos sob `@Transactional`.
+- Foram adicionados os eventos `TestStepCreatedEvent`, `TestStepDeletedEvent`
+  e `TestStepsListedEvent` em
+  `infrastructure/event/testCase/testStep/`, com handlers no
+  `TestCaseEventHandler`. O fluxo de edição publica os eventos de criação e
+  exclusão; o evento de listagem existe, mas ainda não tem produtor.
+- Os testes do use case cobrem edição/reordenação, lista vazia e exclusão de
+  todos, criação de vários passos sem ID, exclusão por omissão, ordem
+  duplicada e TestCase inexistente. Os seis testes direcionados passaram em
+  23/11/2026.
+
+### Próximos passos
+
+- Corrigir as validações HTTP de `objective` e `preconditions`: estão anotados
+  como `@Nullable` e `@NotBlank` ao mesmo tempo. Se podem ser nulos, remover
+  `@NotBlank` e manter os limites de tamanho para valores informados.
+- Adicionar testes para IDs duplicados, ID de passo pertencente a outro
+  TestCase, conteúdo inválido e uma edição combinada com atualização, criação
+  e exclusão.
+- Criar teste de integração com banco para comprovar rollback real da
+  transação quando uma operação falha e verificar a constraint de ordem
+  diferida durante reordenação. Os testes unitários com mocks não comprovam
+  atomicidade no banco.
+- Avaliar controle de concorrência para impedir que edições simultâneas
+  baseadas na mesma lista sobrescrevam alterações umas das outras; a entidade
+  `TestCase` não possui versionamento otimista neste fluxo.
+- Publicar `TestStepsListedEvent` quando houver um caso de uso de listagem de
+  passos. A regra de que uma execução exige ao menos um passo deve ser
+  validada no fluxo de criação da execução, não na edição do TestCase.
