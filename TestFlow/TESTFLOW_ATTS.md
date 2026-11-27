@@ -942,9 +942,9 @@ casos de uso produtores quando essas operações forem implementadas.
 
 ### Próximos passos
 
-- Corrigir as validações HTTP de `objective` e `preconditions`: estão anotados
-  como `@Nullable` e `@NotBlank` ao mesmo tempo. Se podem ser nulos, remover
-  `@NotBlank` e manter os limites de tamanho para valores informados.
+- Concluído em 27/11/2026: `objective` e `preconditions` são opcionais e, se
+  informados, não podem conter apenas espaços em branco. A validação HTTP usa
+  `@Pattern` e a atualização atômica também rejeita valores em branco.
 - Adicionar testes para IDs duplicados, ID de passo pertencente a outro
   TestCase, conteúdo inválido e uma edição combinada com atualização, criação
   e exclusão.
@@ -958,3 +958,63 @@ casos de uso produtores quando essas operações forem implementadas.
 - Publicar `TestStepsListedEvent` quando houver um caso de uso de listagem de
   passos. A regra de que uma execução exige ao menos um passo deve ser
   validada no fluxo de criação da execução, não na edição do TestCase.
+
+## 28. Revisão final da edição atômica de TestCase e TestSteps (27/11/2026)
+
+- `UpdateTestCaseAndChildrenUseCase.execute` mantém a edição do TestCase e de
+  sua lista final de passos na mesma transação. Passos existentes são
+  identificados pelo ID, novos passos são criados sem ID, e passos omitidos
+  são excluídos. IDs enviados devem ser únicos e pertencer ao TestCase editado.
+- A ordem final deve ser positiva, única e contínua de 1 até N. A alteração de
+  ordem é feita no próprio fluxo de edição; não é necessário um `moveTestStep`
+  separado para reordenar passos como parte da edição completa.
+- Campos sem mudança não são persistidos novamente. Atualizações, criações e
+  exclusões publicam seus eventos correspondentes; os eventos de atualização
+  carregam os valores anterior e novo e a duração da operação.
+- `objective` e `preconditions` podem ser nulos; quando informados, precisam
+  ter ao menos 3 caracteres e não podem conter somente espaços. `name` aceita
+  até 150 caracteres; `action` e `expectedResult` têm mínimo de 10 e não têm
+  máximo na infraestrutura (`TEXT`). Requests, inputs e validação do
+  repositório foram alinhados a esses limites.
+- Os seis testes de `UpdateTestCaseAndChildrenUseCaseTest` passaram. O teste
+  `JpaTestCaseRepositoryTest` foi ajustado para rejeitar valores abaixo do
+  mínimo e aceitar textos longos nos campos `TEXT`; seus cinco testes passaram.
+
+## 29. Criação, exclusão e alinhamento de TestCase/TestStep (27/11/2026)
+
+- Criados `CreateTestCaseInput`, `CreateTestCaseRequest` e
+  `CreateTestCaseUseCase`. O caso de uso verifica a existência do projeto e da
+  pasta, valida se a pasta pertence ao projeto, persiste o TestCase e publica
+  `TestCaseCreatedEvent`. O request foi criado, mas ainda não está conectado a
+  um endpoint.
+- Criado `CreateTestStepUseCase`: confere a existência do TestCase e a
+  continuidade das ordens existentes, atribui a próxima ordem (`N + 1`), salva
+  o passo e publica `TestStepCreatedEvent`.
+- Ajustado o fluxo de atualização atômica: `UpdateTestCaseAndChildrenUseCase`
+  mantém edição do TestCase e dos passos existentes/novos/removidos na mesma
+  transação, validando IDs e ordem final positiva, única e contínua. Os campos
+  opcionais `objective` e `preconditions` aceitam `null`, mas rejeitam valores
+  compostos apenas por espaços; essa regra também é aplicada no update do
+  repositório. Requests e inputs deixaram de impor máximos incompatíveis com o
+  banco: `name` tem máximo de 150 e os campos `TEXT` não têm máximo.
+- Criados `DeleteTestCaseUseCase` e `DeleteTestStepUseCase`, com endpoints
+  `DELETE /testCases/{id}` e
+  `DELETE /testCases/{testCaseId}/testSteps/{testStepId}`. A exclusão de um
+  TestCase remove seus passos pela exclusão em cascata definida no banco. A
+  exclusão de um TestStep valida o vínculo com o TestCase, reordena os passos
+  seguintes para manter a sequência contínua e publica eventos de exclusão e
+  atualização da ordem. A invalidação do cache `testCases` ocorre após o
+  commit.
+- Exceção de passo que não pertence ao caso é mapeada para HTTP 400; entidades
+  inexistentes continuam retornando HTTP 404.
+- Alinhados os limites de atualização aos campos persistidos: `TestCase.name`
+  aceita até 150 caracteres; `objective`, `preconditions`, `action` e
+  `expectedResult` não têm máximo na infraestrutura (`TEXT`). Os campos
+  opcionais `objective` e `preconditions` aceitam `null`, mas rejeitam conteúdo
+  composto apenas por espaços. `Project.name` foi limitado a 60 caracteres
+  nas validações do domínio, criação e atualização.
+- Adicionados testes para criação e exclusão dos casos de uso de TestCase e
+  TestStep; os dez testes de criação e os seis testes de exclusão passaram.
+  Também foram atualizados os testes de validação do repositório, que aceitam
+  valores longos nos campos `TEXT`. O teste de criação de Project passou a usar
+  um sufixo UUID para evitar colisão com dados persistidos.

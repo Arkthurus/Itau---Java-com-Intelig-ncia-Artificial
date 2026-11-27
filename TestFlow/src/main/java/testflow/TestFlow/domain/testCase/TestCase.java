@@ -24,13 +24,13 @@ public class TestCase {
     @NotNull
     private FolderId folderId;
     @NotBlank
-    @Size(min = 3, max = 100)
+    @Size(min = 3, max = 150)
     private String name;
     @Nullable
-    @Size(min = 3, max = 100)
+    @Size(min = 3)
     private String objective;
     @Nullable
-    @Size(min = 3, max = 100)
+    @Size(min = 3)
     private String preconditions;
     private List<TestStep> steps;
 

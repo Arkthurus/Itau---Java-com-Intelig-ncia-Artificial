@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -12,11 +13,13 @@ import java.util.UUID;
 
 public record UpdateTestCaseAndChildrenInput(
         @NotBlank
-        @Size(min = 3, max = 100)
+        @Size(min = 3, max = 150)
         String name,
-        @Size(min = 3, max = 100)
+        @Pattern(regexp = "(?s).*\\S.*")
+        @Size(min = 3)
         String objective,
-        @Size(min = 3, max = 100)
+        @Pattern(regexp = "(?s).*\\S.*")
+        @Size(min = 3)
         String preconditions,
         @NotNull
         @Valid
@@ -29,10 +32,10 @@ public record UpdateTestCaseAndChildrenInput(
             @Positive
             Integer stepOrder,
             @NotBlank
-            @Size(min = 10, max = 500)
+            @Size(min = 10)
             String action,
             @NotBlank
-            @Size(min = 10, max = 500)
+            @Size(min = 10)
             String expectedResult
     ) {}
 }

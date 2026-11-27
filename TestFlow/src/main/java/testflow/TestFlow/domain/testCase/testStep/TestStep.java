@@ -17,10 +17,10 @@ public  class TestStep {
     private TestCaseId testCaseId;
     private int stepOrder;
     @NotBlank
-    @Size(min = 10, max = 500)
+    @Size(min = 10)
     private String action;
     @NotBlank
-    @Size(min = 10, max = 500)
+    @Size(min = 10)
     private String expectedResult;
 
     //Construtor de criação

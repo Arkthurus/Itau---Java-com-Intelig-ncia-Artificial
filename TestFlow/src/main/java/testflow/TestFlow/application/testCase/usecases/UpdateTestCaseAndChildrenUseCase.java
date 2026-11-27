@@ -90,7 +90,7 @@ public class UpdateTestCaseAndChildrenUseCase {
                     updatedStep.id(), TestStep.class, TestObjectField.EXPECTED_RESULT,
                     currentStep.getExpectedResult(), updatedStep.expectedResult(), updates
             );
-            //Tenta Atualizar STEPdo TestStep atual da Iteração
+            //Tenta Atualizar STEP do TestStep atual da Iteração
             updateField(
                     updatedStep.id(), TestStep.class, TestObjectField.STEP_ORDER,
                     Integer.toString(currentStep.getStepOrder()),

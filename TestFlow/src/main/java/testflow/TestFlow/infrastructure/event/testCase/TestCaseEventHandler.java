@@ -89,6 +89,11 @@ public class TestCaseEventHandler {
         );
     }
 
+    @CacheEvict(cacheNames = "testCases", allEntries = true)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void evictTestCasesAfterTestStepDelete(TestStepDeletedEvent event) {
+    }
+
     @EventListener
     public void handleTestStepsListed(TestStepsListedEvent event) {
         LOG.info(

@@ -1,5 +1,6 @@
 package testflow.TestFlow.domain.project;
 
+import jakarta.validation.constraints.Size;
 import java.lang.String;
 import lombok.Getter;
 import lombok.Setter;
@@ -10,6 +11,7 @@ import org.springframework.util.Assert;
 public class Project {
 
     private ProjectId id;
+    @Size(max = 60)
     private String name;
 
     //Construtor de criação

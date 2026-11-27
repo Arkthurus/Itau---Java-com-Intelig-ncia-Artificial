@@ -6,7 +6,7 @@ import testflow.TestFlow.application.project.input.UpdateProjectInput;
 
 public record UpdateProjectRequest(
         @NotBlank
-        @Size(min = 3, max = 100)
+        @Size(min = 3, max = 60)
         String newName
 ){
     public UpdateProjectInput toInput(){

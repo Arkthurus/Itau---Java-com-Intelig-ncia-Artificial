@@ -10,6 +10,7 @@ import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.*;
 import testflow.TestFlow.domain.project.ProjectAlreadyExistException;
 import testflow.TestFlow.domain.testCase.InvalidTestObjectUpdateException;
+import testflow.TestFlow.domain.testCase.testStep.TestStepDoesNotBelongToTestCaseException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -61,7 +62,10 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public String handleProjectAlreadyExists(ProjectAlreadyExistException ex){ return ex.getMessage();}
 
-    @ExceptionHandler(InvalidTestObjectUpdateException.class)
+    @ExceptionHandler({
+            InvalidTestObjectUpdateException.class,
+            TestStepDoesNotBelongToTestCaseException.class
+    })
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public String handleInvalidTestObjectUpdate(InvalidTestObjectUpdateException ex) {
         return ex.getMessage();

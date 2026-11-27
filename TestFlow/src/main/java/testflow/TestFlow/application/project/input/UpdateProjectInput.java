@@ -5,6 +5,6 @@ import jakarta.validation.constraints.Size;
 
 public record UpdateProjectInput(
         @NotBlank
-        @Size(min = 3, max = 100)
+        @Size(min = 3, max = 60)
         String name) {
 }

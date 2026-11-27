@@ -6,7 +6,7 @@ import testflow.TestFlow.application.project.input.CreateProjectInput;
 
 public record CreateProjectRequest(
         @NotBlank
-        @Size(min = 3, max = 100)
+        @Size(min = 3, max = 60)
         String name
 ) {
     public CreateProjectInput toInput(){

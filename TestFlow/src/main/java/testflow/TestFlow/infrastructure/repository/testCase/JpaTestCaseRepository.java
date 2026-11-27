@@ -137,6 +137,11 @@ public class JpaTestCaseRepository implements TestCaseRepository {
             if (value == null) {
                 return null;
             }
+            if (value.isBlank()) {
+                throw new InvalidTestObjectUpdateException(
+                        "O valor do campo " + field + " não pode conter apenas espaços em branco."
+                );
+            }
         } else if (value == null || value.isBlank()) {
             throw new InvalidTestObjectUpdateException(
                     "O novo valor do campo " + field + " deve ser informado."
@@ -159,15 +164,15 @@ public class JpaTestCaseRepository implements TestCaseRepository {
             case ACTION, EXPECTED_RESULT -> 10;
             case STEP_ORDER -> throw new IllegalStateException("STEP_ORDER já foi validado.");
         };
-        int maxLength = switch (field) {
-            case NAME, OBJECTIVE, PRE_CONDITIONS -> 100;
-            case ACTION, EXPECTED_RESULT -> 500;
-            case STEP_ORDER -> throw new IllegalStateException("STEP_ORDER já foi validado.");
-        };
-        if (value != null && (value.length() < minLength || value.length() > maxLength)) {
+        if (value.length() < minLength) {
             throw new InvalidTestObjectUpdateException(
-                    "O valor do campo " + field + " deve ter entre "
-                            + minLength + " e " + maxLength + " caracteres."
+                    "O valor do campo " + field + " deve ter no mínimo "
+                            + minLength + " caracteres."
+            );
+        }
+        if (field == TestObjectField.NAME && value.length() > 150) {
+            throw new InvalidTestObjectUpdateException(
+                    "O valor do campo " + field + " deve ter no máximo 150 caracteres."
             );
         }
         return value;

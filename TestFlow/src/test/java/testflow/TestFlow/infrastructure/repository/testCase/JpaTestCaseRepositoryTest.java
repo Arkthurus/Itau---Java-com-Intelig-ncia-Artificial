@@ -84,9 +84,10 @@ class JpaTestCaseRepositoryTest {
     }
 
     @Test
-    void validatesTestStepFieldLengths() {
+    void validatesMinimumTestStepFieldLengthsAndAllowsLongText() {
         UUID id = UUID.randomUUID();
-        when(testStepEntityRepository.findById(id)).thenReturn(Optional.of(new TestStepEntity()));
+        TestStepEntity entity = new TestStepEntity();
+        when(testStepEntityRepository.findById(id)).thenReturn(Optional.of(entity));
 
         assertThrows(InvalidTestObjectUpdateException.class, () -> repository.update(
                 new UpdateTestObjCommand(id, TestStep.class, TestObjectField.ACTION, "Curto")
@@ -96,9 +97,20 @@ class JpaTestCaseRepositoryTest {
                         id,
                         TestStep.class,
                         TestObjectField.EXPECTED_RESULT,
-                        "x".repeat(501)
+                        "Curto"
                 )
         ));
+
+        assertTrue(repository.update(new UpdateTestObjCommand(
+                id, TestStep.class, TestObjectField.ACTION, "x".repeat(501)
+        )));
+        assertTrue(repository.update(new UpdateTestObjCommand(
+                id, TestStep.class, TestObjectField.EXPECTED_RESULT, "x".repeat(501)
+        )));
+
+        assertEquals("x".repeat(501), entity.getAction());
+        assertEquals("x".repeat(501), entity.getExpectedResult());
+        verify(testStepEntityRepository, org.mockito.Mockito.times(2)).save(entity);
     }
 
     @Test
