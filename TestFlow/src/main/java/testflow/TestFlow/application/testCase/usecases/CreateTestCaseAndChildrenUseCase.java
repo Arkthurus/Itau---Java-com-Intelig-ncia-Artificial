@@ -14,13 +14,13 @@ import testflow.TestFlow.domain.testCase.TestCaseRepository;
 import testflow.TestFlow.infrastructure.event.testCase.TestCaseCreatedEvent;
 
 @Service
-public class CreateTestCaseUseCase {
+public class CreateTestCaseAndChildrenUseCase {
     private final TestCaseRepository testCaseRepository;
     private final ProjectRepository projectRepository;
     private final FolderRepository folderRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    public CreateTestCaseUseCase(
+    public CreateTestCaseAndChildrenUseCase(
             TestCaseRepository testCaseRepository,
             ProjectRepository projectRepository,
             FolderRepository folderRepository,
@@ -49,7 +49,10 @@ public class CreateTestCaseUseCase {
                 input.objective(),
                 input.preconditions()
         );
-
+//        1. Criar o TestCase em memória.
+//        2. Adicionar os steps à lista dele.
+//        3. Persistir o TestCase uma vez.
+//        4. Persistir os steps.
         if (!input.projectId().equals(folder.getProjectId())) {
             throw new TestCaseFolderMismatchException(testCase.getId(), input.folderId());
         }

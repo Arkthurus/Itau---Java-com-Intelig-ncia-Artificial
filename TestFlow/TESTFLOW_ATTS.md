@@ -983,7 +983,7 @@ casos de uso produtores quando essas operações forem implementadas.
 ## 29. Criação, exclusão e alinhamento de TestCase/TestStep (27/11/2026)
 
 - Criados `CreateTestCaseInput`, `CreateTestCaseRequest` e
-  `CreateTestCaseUseCase`. O caso de uso verifica a existência do projeto e da
+  `CreateTestCaseAndChildrenUseCase`. O caso de uso verifica a existência do projeto e da
   pasta, valida se a pasta pertence ao projeto, persiste o TestCase e publica
   `TestCaseCreatedEvent`. O request foi criado, mas ainda não está conectado a
   um endpoint.
@@ -1018,3 +1018,40 @@ casos de uso produtores quando essas operações forem implementadas.
   Também foram atualizados os testes de validação do repositório, que aceitam
   valores longos nos campos `TEXT`. O teste de criação de Project passou a usar
   um sufixo UUID para evitar colisão com dados persistidos.
+
+## 30. Testes de edição e desenho da criação completa de TestCase (03/12/2026)
+
+### Testes implementados e verificados
+
+- `UpdateTestCaseAndChildrenUseCaseTest` agora cobre IDs de passo duplicados,
+  ID de passo que não pertence ao TestCase e uma alteração combinada com
+  atualização, criação e exclusão de passos.
+- `UpdateTestCaseAndChildrenRequestValidationTest` cobre conteúdo inválido em
+  campos opcionais e nos passos, além de um request válido.
+- `UpdateTestCaseAndChildrenDatabaseIntegrationTest` usa PostgreSQL para
+  verificar rollback quando uma atualização posterior falha e para comprovar
+  a reordenação com a constraint de unicidade diferida.
+- Os três grupos foram executados com sucesso: 13 testes passaram. O PostgreSQL
+  e o Redis do Compose foram iniciados para a execução e parados ao final.
+
+### Decisões para a criação completa
+
+- `CreateTestCaseInput` recebe a lista de `CreateTestStepInput`. O input de step
+  contém somente `action` e `expectedResult`; não recebe `TestCaseId`, pois o
+  vínculo é criado durante a montagem do agregado. A rota do caso de uso de
+  criação isolada de step também fornece o ID do TestCase separadamente.
+- O request de criação sempre recebe `steps`; uma lista vazia é válida e cria
+  um TestCase sem passos. O frontend envia `steps: []` nesse caso. Cada step
+  presente é validado em cascata. `objective` e `preconditions` continuam
+  opcionais.
+- O construtor de criação de `TestCase` inicia `steps` como lista vazia.
+  `addStep(action, expectedResult)` cria cada step associado ao ID do caso e
+  atribui sua ordem conforme a posição atual na lista. O getter de `steps`
+  devolve uma cópia imutável; as alterações são feitas pelo agregado.
+- O fluxo acordado para `CreateTestCaseAndChildrenUseCase` é montar primeiro o
+  agregado em memória: criar o TestCase e adicionar os steps recebidos. Depois,
+  dentro da mesma transação, persistir o TestCase uma vez e então persistir seus
+  steps. A ordem de persistência no banco é necessária porque a FK de
+  `testStep.testCaseId` referencia `testCase.id` e não é diferida.
+- O use case já foi renomeado para `CreateTestCaseAndChildrenUseCase`, mas o
+  loop de montagem e a persistência dos steps ainda precisam ser implementados.

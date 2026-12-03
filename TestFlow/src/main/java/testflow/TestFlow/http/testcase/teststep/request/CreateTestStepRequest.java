@@ -7,9 +7,6 @@ import testflow.TestFlow.application.testCase.testStep.input.CreateTestStepInput
 import testflow.TestFlow.domain.testCase.TestCaseId;
 
 public record CreateTestStepRequest(
-        @NotNull
-        TestCaseId testCaseId,
-
         @NotBlank
         @Size(min = 10)
         String action,
@@ -19,6 +16,6 @@ public record CreateTestStepRequest(
         String expectedResult
 ) {
     public CreateTestStepInput toInput(){
-        return new CreateTestStepInput(testCaseId, action, expectedResult);
+        return new CreateTestStepInput(action, expectedResult);
     }
 }

@@ -7,8 +7,6 @@ import jakarta.validation.constraints.Size;
 import testflow.TestFlow.domain.testCase.TestCaseId;
 
 public record CreateTestStepInput(
-        @NotNull
-        TestCaseId testCaseId,
         @NotBlank
         @Size(min = 10)
         String action,

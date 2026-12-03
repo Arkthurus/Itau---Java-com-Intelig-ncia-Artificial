@@ -25,12 +25,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class CreateTestCaseUseCaseTest {
+class CreateTestCaseUseCaseTestAndChildren {
     private TestCaseRepository testCaseRepository;
     private ProjectRepository projectRepository;
     private FolderRepository folderRepository;
     private ApplicationEventPublisher eventPublisher;
-    private CreateTestCaseUseCase useCase;
+    private CreateTestCaseAndChildrenUseCase useCase;
 
     @BeforeEach
     void setUp() {
@@ -38,7 +38,7 @@ class CreateTestCaseUseCaseTest {
         projectRepository = mock(ProjectRepository.class);
         folderRepository = mock(FolderRepository.class);
         eventPublisher = mock(ApplicationEventPublisher.class);
-        useCase = new CreateTestCaseUseCase(
+        useCase = new CreateTestCaseAndChildrenUseCase(
                 testCaseRepository,
                 projectRepository,
                 folderRepository,

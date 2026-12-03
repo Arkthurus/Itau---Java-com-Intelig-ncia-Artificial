@@ -16,7 +16,6 @@ import java.util.List;
 
 
 @Getter
-@Setter
 public class TestCase {
     private TestCaseId id;
     @NotNull
@@ -97,6 +96,17 @@ public class TestCase {
         this.folderId = folderId;
         this.preconditions = preconditions;
         this.objective = objective;
-        this.steps = steps;
+        this.steps = steps != null
+            ? new ArrayList<>(steps)
+            : new ArrayList<>();
+    }
+
+    public List<TestStep> getSteps() {
+        return List.copyOf(steps);
+    }
+
+    public void addStep(String action, String expectedResult){
+        int order = steps.size() + 1;
+        this.steps.add(new TestStep(this.id, order, action, expectedResult));
     }
 }
