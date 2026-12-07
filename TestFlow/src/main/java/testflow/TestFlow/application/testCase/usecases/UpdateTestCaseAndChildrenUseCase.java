@@ -4,6 +4,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import testflow.TestFlow.application.testCase.input.UpdateTestCaseAndChildrenInput;
+import testflow.TestFlow.application.testCase.output.TestCaseOutput;
 import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.testCase.InvalidTestObjectUpdateException;
 import testflow.TestFlow.domain.testCase.TestCase;
@@ -42,7 +43,7 @@ public class UpdateTestCaseAndChildrenUseCase {
     // Mantem a edicao do caso e de todos os passos na mesma transacao:
     // se alguma atualizacao falhar, nenhuma alteracao parcial deve ser confirmada.
     @Transactional
-    public void execute(UUID id, UpdateTestCaseAndChildrenInput input) {
+    public TestCaseOutput execute(UUID id, UpdateTestCaseAndChildrenInput input) {
         long startTime = System.nanoTime();
         TestCaseId testCaseId = new TestCaseId(id);
         TestCase testCase = testCaseRepository.findTestCaseById(testCaseId)
@@ -128,6 +129,22 @@ public class UpdateTestCaseAndChildrenUseCase {
             ));
         }
 
+        TestCase persistedTestCase = testCaseRepository.findTestCaseById(testCaseId)
+                .orElseThrow(() -> new EntityNotFoundException("TestCase", id));
+
+        List<TestStep> updatedSteps =
+                testCaseRepository.findAllTestStepsByTestCaseId(testCaseId);
+
+        TestCase updatedTestCase = new TestCase(
+                persistedTestCase.getId(),
+                persistedTestCase.getName(),
+                persistedTestCase.getProjectId(),
+                persistedTestCase.getFolderId(),
+                persistedTestCase.getObjective(),
+                persistedTestCase.getPreconditions(),
+                updatedSteps
+        );
+
         // O mesmo tempo total e associado aos eventos gerados por este envio da edicao.
         long durationMs = (System.nanoTime() - startTime) / 1_000_000;
         updates.forEach(update -> eventPublisher.publishEvent(new TestObjectUpdatedEvent(
@@ -139,6 +156,8 @@ public class UpdateTestCaseAndChildrenUseCase {
                 update.oldValue(),
                 update.newValue()
         )));
+
+        return TestCaseOutput.from(updatedTestCase);
     }
 
     private Map<UUID, TestStep> indexCurrentSteps(List<TestStep> currentSteps) {

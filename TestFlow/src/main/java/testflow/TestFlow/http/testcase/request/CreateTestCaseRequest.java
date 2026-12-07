@@ -20,10 +20,6 @@ public record CreateTestCaseRequest(
         @NotBlank
         @Size(min = 3, max = 150)
         String name,
-        @NotNull
-        UUID projectId,
-        @NotNull
-        UUID folderId,
         @Nullable
         @Pattern(regexp = "(?s).*\\S.*")
         @Size(min = 3)
@@ -39,8 +35,6 @@ public record CreateTestCaseRequest(
     public CreateTestCaseInput toInput() {
         return new CreateTestCaseInput(
                 name,
-                new ProjectId(projectId),
-                new FolderId(folderId),
                 objective,
                 preconditions,
                 steps== null

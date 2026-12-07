@@ -16,10 +16,6 @@ public record CreateTestCaseInput(
         @NotBlank
         @Size(min = 3, max = 150)
         String name,
-        @NotNull
-        ProjectId projectId,
-        @NotNull
-        FolderId folderId,
         @Nullable
         @Pattern(regexp = "(?s).*\\S.*")
         @Size(min = 3)

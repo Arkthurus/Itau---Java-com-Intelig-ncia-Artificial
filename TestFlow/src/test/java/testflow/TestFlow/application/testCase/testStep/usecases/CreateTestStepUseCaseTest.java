@@ -128,7 +128,7 @@ class CreateTestStepUseCaseTest {
     }
 
     private static CreateTestStepInput input() {
-        return new CreateTestStepInput(null, "Executar ação inicial", "Resultado inicial esperado");
+        return new CreateTestStepInput("Executar ação inicial", "Resultado inicial esperado");
     }
 
     private static TestCase testCase(TestCaseId id) {

@@ -1053,5 +1053,70 @@ casos de uso produtores quando essas operações forem implementadas.
   dentro da mesma transação, persistir o TestCase uma vez e então persistir seus
   steps. A ordem de persistência no banco é necessária porque a FK de
   `testStep.testCaseId` referencia `testCase.id` e não é diferida.
-- O use case já foi renomeado para `CreateTestCaseAndChildrenUseCase`, mas o
-  loop de montagem e a persistência dos steps ainda precisam ser implementados.
+- O use case já foi renomeado para `CreateTestCaseAndChildrenUseCase`; a
+  montagem e a persistência dos steps foram implementadas conforme a seção 31.
+
+## 31. Implementação da criação completa de TestCase (07/12/2026)
+
+- `CreateTestCaseAndChildrenUseCase` agora recebe a lista de
+  `CreateTestStepInput`, cria o `TestCase` em memória e adiciona cada step por
+  meio de `TestCase.addStep`, que associa o `TestCaseId` e calcula a ordem
+  sequencial.
+- O caso de uso persiste o `TestCase` uma vez e depois persiste cada
+  `TestStep`, dentro da mesma transação. Essa ordem respeita a FK de
+  `testStep.testCaseId` para `testCase.id`.
+- Após cada step ser persistido, o caso de uso publica `TestStepCreatedEvent`.
+  Depois que todos os steps são persistidos, publica `TestCaseCreatedEvent`.
+  Os handlers processam esses eventos somente após o commit.
+- Uma lista vazia de steps continua criando um `TestCase` sem steps. Se a
+  persistência de qualquer step falhar, a transação inteira deve ser revertida.
+- `CreateTestCaseUseCaseTestAndChildren` cobre criação sem steps, criação de
+  vários steps na ordem recebida, publicação dos eventos dos steps e ausência
+  do evento do caso quando a persistência de um step falha. Os oito testes da
+  classe passaram.
+
+## 32. Outputs, rotas e estado dos use cases de TestCase (07/12/2026)
+
+### Implementado e decidido hoje
+
+- `TestCaseOutput` foi criado com os dados do caso e um `TestStepOutput`
+  aninhado para representar seus steps. O caso de teste é retornado com a
+  lista completa de steps; não existe output independente obrigatório para o
+  step neste momento, pois ele continua sendo manipulado dentro do agregado.
+- A criação completa retorna `TestCaseOutput`. O caso de uso recebe
+  `projectId` e `folderId` separadamente, vindos da rota, enquanto o
+  `CreateTestCaseInput` recebe apenas nome, objetivo, pré-condições e a lista de
+  steps.
+- A rota definida para criação é
+  `POST /projects/{projectId}/folders/{folderId}/testCases`. O body não contém
+  `projectId` nem `folderId`; contém os dados do caso e `steps`. Uma lista vazia
+  cria um caso sem steps.
+- O update atômico passou a retornar `TestCaseOutput`. Para montar a resposta
+  completa, o fluxo precisa buscar novamente o caso e seus steps após as
+  alterações, porque o mapper JPA atual reconstrói o `TestCase` sem carregar a
+  lista de steps automaticamente.
+- A criação persiste o `TestCase` uma vez e depois os steps na mesma transação,
+  publicando os eventos de criação correspondentes após o commit.
+- Os testes da área de `TestCase` foram ajustados para a assinatura com IDs da
+  rota e para o novo input de criação. A suíte completa foi executada com 30
+  testes, todos aprovados. Os dois testes de integração passaram com
+  PostgreSQL e Redis ativos.
+
+### Use cases ainda pendentes
+
+- `GetTestCaseByIdUseCase`.
+- `FindTestCasesByFolderIdUseCase`.
+- Caso a API exponha essa consulta separadamente, um use case para listar os
+  steps de um TestCase e publicar `TestStepsListedEvent`.
+- `MoveTestCaseUseCase`, que ainda está incompleto e precisa validar o caso,
+  a pasta destino, o projeto e persistir a movimentação.
+- O bloco de execuções: iniciar execução, consultar execução, listar histórico,
+  atualizar resultados dos steps executados e finalizar execução.
+
+### Pendências HTTP relacionadas
+
+- Concluir o controller de criação e ajustar o POST para `201 Created`.
+- Revisar o mapping de update para que os IDs de projeto e pasta da rota sejam
+  usados ou removidos da rota; eles não devem ficar apenas decorativos.
+- Criar os testes HTTP dos endpoints de criação, consulta e atualização que
+  retornam `TestCaseOutput`.

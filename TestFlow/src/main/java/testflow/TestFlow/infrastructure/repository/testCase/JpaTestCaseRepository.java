@@ -100,7 +100,12 @@ public class JpaTestCaseRepository implements TestCaseRepository {
 
     @Override
     public boolean moveTestCaseToOtherFolder(TestCaseId id, FolderId testCaseFolderId) {
-        return false;
+        //Atualiza a pasta do TestCase.
+        return testCaseEntityRepository.updateTestCaseFolderById(
+                id.id(),
+                testCaseFolderId.id()
+        ) > 0;
+
     }
 
     private boolean updateTestCase(TestCaseEntity entity, UpdateTestObjCommand command) {
