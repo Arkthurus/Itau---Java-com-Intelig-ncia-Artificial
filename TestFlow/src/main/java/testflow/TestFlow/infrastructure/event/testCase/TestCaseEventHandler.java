@@ -10,6 +10,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import testflow.TestFlow.infrastructure.event.folder.FolderMovedEvent;
 import testflow.TestFlow.infrastructure.event.testCase.testStep.TestStepCreatedEvent;
 import testflow.TestFlow.infrastructure.event.testCase.testStep.TestStepDeletedEvent;
 import testflow.TestFlow.infrastructure.event.testCase.testStep.TestStepsListedEvent;
@@ -50,6 +51,13 @@ public class TestCaseEventHandler {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleAfterDelete(TestCaseDeletedEvent event) {
         LOG.info("Caso de teste {} deletado em {}ms", event.testCaseId(), event.durationMs());
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleAfterMove(TestCaseMovedEvent event) {
+        LOG.info("Caso de Teste {} movida de {} para {} em {}ms",
+                event.id(), event.oldFolderId(), event.newFolderId(), event.duration());
     }
 
     @CacheEvict(cacheNames = "testCases", allEntries = true)

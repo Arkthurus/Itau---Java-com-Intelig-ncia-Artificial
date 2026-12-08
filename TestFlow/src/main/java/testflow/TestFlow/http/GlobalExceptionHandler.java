@@ -6,10 +6,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import testflow.TestFlow.domain.EntityDoesNotBelongToProjectException;
 import testflow.TestFlow.domain.EntityNotFoundException;
 import testflow.TestFlow.domain.folder.*;
 import testflow.TestFlow.domain.project.ProjectAlreadyExistException;
 import testflow.TestFlow.domain.testCase.InvalidTestObjectUpdateException;
+import testflow.TestFlow.domain.testCase.TestCaseLocationMismatchException;
 import testflow.TestFlow.domain.testCase.testStep.TestStepDoesNotBelongToTestCaseException;
 
 import java.util.HashMap;
@@ -17,9 +19,12 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    @ExceptionHandler(EntityNotFoundException.class)
+    @ExceptionHandler({
+            EntityNotFoundException.class,
+            EntityDoesNotBelongToProjectException.class
+    })
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleEntityNotFoundException(EntityNotFoundException exception) {
+    public String handleEntityNotFoundException(RuntimeException exception) {
         return exception.getMessage();
     }
 
@@ -61,6 +66,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ProjectAlreadyExistException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public String handleProjectAlreadyExists(ProjectAlreadyExistException ex){ return ex.getMessage();}
+
+    @ExceptionHandler(TestCaseLocationMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public String handleTestCaseLocationMismatch(TestCaseLocationMismatchException ex) {
+        return ex.getMessage();
+    }
 
     @ExceptionHandler({
             InvalidTestObjectUpdateException.class,

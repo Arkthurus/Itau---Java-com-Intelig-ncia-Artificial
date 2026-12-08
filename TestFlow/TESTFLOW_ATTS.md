@@ -1102,7 +1102,7 @@ casos de uso produtores quando essas operações forem implementadas.
   testes, todos aprovados. Os dois testes de integração passaram com
   PostgreSQL e Redis ativos.
 
-### Use cases ainda pendentes
+### Pendências registradas em 07/12/2026
 
 - `GetTestCaseByIdUseCase`.
 - `FindTestCasesByFolderIdUseCase`.
@@ -1113,10 +1113,70 @@ casos de uso produtores quando essas operações forem implementadas.
 - O bloco de execuções: iniciar execução, consultar execução, listar histórico,
   atualizar resultados dos steps executados e finalizar execução.
 
-### Pendências HTTP relacionadas
+### Pendências HTTP registradas em 07/12/2026
 
 - Concluir o controller de criação e ajustar o POST para `201 Created`.
 - Revisar o mapping de update para que os IDs de projeto e pasta da rota sejam
   usados ou removidos da rota; eles não devem ficar apenas decorativos.
 - Criar os testes HTTP dos endpoints de criação, consulta e atualização que
   retornam `TestCaseOutput`.
+
+## 33. Consultas por TestCase, movimentação e testes HTTP (08/12/2026)
+
+### Use cases e outputs
+
+- `MoveTestCaseUseCase` foi implementado para validar a existência do projeto,
+  da pasta de origem, da pasta destino e do TestCase. Também valida se o projeto
+  e a pasta recebidos na rota correspondem à localização atual do TestCase e se
+  as pastas pertencem ao mesmo projeto.
+- Requisições que informam uma pasta/projeto incompatível com a localização do
+  TestCase lançam `TestCaseLocationMismatchException`, mapeada para HTTP 400.
+  A exceção genérica `EntityDoesNotBelongToProjectException` foi criada e
+  registrada junto ao handler de `EntityNotFoundException`, com HTTP 404.
+- Mover um TestCase para a pasta em que ele já está é um no-op: retorna o
+  `TestCaseOutput` atual com seus steps, sem persistir a movimentação nem
+  publicar `TestCaseMovedEvent`.
+- Quando há movimentação, o caso é atualizado no repositório, recarregado e
+  retornado com seus steps. `TestCaseMovedEvent` registra pasta antiga, pasta
+  nova e duração; o handler registra o evento após o commit.
+- `GetTestCaseByIdUseCase` busca o TestCase e seus steps, ordena os steps por
+  `stepOrder`, retorna `TestCaseOutput`, lança `EntityNotFoundException` para
+  IDs inexistentes e publica `TestCaseViewedEvent`.
+- `TestCaseSummaryOutput(id, name)` foi criado para a árvore do front. O
+  `FindAllTestCasesByFolderIdUseCase` recebe `ProjectId` e `FolderId`, valida a
+  existência do projeto e da pasta e confirma que a pasta pertence ao projeto.
+  Retorna uma lista de resumos e publica `TestCasesListedEvent` com contagem e
+  duração.
+- Decisão de API: não haverá endpoint separado para listar steps. O detalhe do
+  TestCase inclui os steps em `TestCaseOutput`.
+
+### Rotas de TestCase
+
+- `POST /projects/{projectId}/folders/{folderId}/testCases` cria o caso e
+  retorna `201 Created`.
+- `GET /projects/{projectId}/folders/{folderId}/testCases` retorna os resumos
+  dos casos da pasta.
+- `GET /projects/{projectId}/folders/{folderId}/testCases/{testCaseId}` retorna
+  o detalhe completo do caso, incluindo steps.
+- `PATCH /projects/{projectId}/folders/{folderId}/testCases/{testCaseId}/folder`
+  movimenta o caso e retorna `204 No Content`.
+- Para a árvore do front, raízes e subpastas são carregadas pelas rotas de
+  Folder existentes; ao expandir uma pasta, o front consulta subpastas e
+  resumos de TestCases separadamente. Não se carrega `TestCaseOutput` completo
+  para compor a árvore.
+
+### Testes executados
+
+- `MoveTestCaseUseCaseTest`: 10 testes passaram.
+- `GetTestCaseByIdUseCaseTest`: 3 testes passaram.
+- `FindAllTestCasesByFolderIdUseCaseTest`: 5 testes passaram.
+- `TestObjectControllerTest`: 8 testes HTTP passaram.
+- Os quatro grupos foram executados individualmente com Java 25. A suíte
+  completa do projeto não foi executada nesta etapa.
+
+### Pendências atuais
+
+- A invalidação de cache foi deixada para depois, conforme decisão do usuário.
+- Já pode ser iniciada a definição do bloco de execuções, incluindo
+  `TestCaseExecution` e `TestStepExecution`. A modelagem e as regras ainda
+  precisam ser discutidas antes da implementação.

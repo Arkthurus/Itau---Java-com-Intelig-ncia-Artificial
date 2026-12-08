@@ -46,7 +46,8 @@ public class JpaTestCaseRepository implements TestCaseRepository {
 
     @Override
     public List<TestCase> findAllTestCasesByFolderId(FolderId folderId) {
-        return testCaseEntityRepository.findByFolderId(folderId.id()).stream()
+        return testCaseEntityRepository.findByFolderId(folderId.id())
+                .stream()
                 .map(JpaTestCaseRepository::toDomain)
                 .toList();
     }
